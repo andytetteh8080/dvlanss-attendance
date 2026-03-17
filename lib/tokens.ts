@@ -1,0 +1,17 @@
+export const C = {
+  primaryDark: "#0f172a",
+  primary: "#16a34a",
+  primaryLight: "#86efac",
+  outerGreen: "#475569",
+  yellow: "#eab308",
+  golden: "#facc15",
+  cream: "#f8fafc",
+  orange: "#f97316",
+  red: "#dc2626",
+  surface: "#f8fafc",
+  surface2: "#f1f5f9",
+  border: "#e2e8f0",
+  amber: "#d97706",
+  amberBg: "#fffbeb",
+  amberBorder: "#fde68a",
+} as const;
