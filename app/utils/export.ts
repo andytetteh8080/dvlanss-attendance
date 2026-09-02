@@ -55,3 +55,20 @@ export const downloadXlsx = (rows: ExportRow[], filename: string, sheetName = "S
   const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
   downloadBlob(blob, filename);
 };
+
+export const downloadMultiSheetXlsx = (sheets: { name: string; data: ExportRow[] }[], filename: string) => {
+  const workbook = XLSX.utils.book_new();
+  sheets.forEach((s) => {
+    const worksheet = XLSX.utils.json_to_sheet(s.data.map((row) => {
+      const normalized: Record<string, ExportValue> = {};
+      Object.entries(row).forEach(([k, v]) => {
+        normalized[k] = normalizeValue(v);
+      });
+      return normalized;
+    }));
+    XLSX.utils.book_append_sheet(workbook, worksheet, s.name);
+  });
+  const buffer = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
+  const blob = new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  downloadBlob(blob, filename);
+};

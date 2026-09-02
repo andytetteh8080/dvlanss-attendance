@@ -10,11 +10,10 @@ function pickClientIp(h: Headers): string | undefined {
   ].filter(Boolean) as string[];
 
   for (const raw of candidates) {
-    // x-forwarded-for can be a comma-separated list; take the first.
+
     const first = raw.split(",")[0]?.trim();
     if (!first) continue;
 
-    // Strip IPv6 brackets and port if present.
     const noBrackets = first.replace(/^\[/, "").replace(/\]$/, "");
     const noPort = noBrackets.includes(":") && noBrackets.includes(".")
       ? noBrackets.replace(/:\d+$/, "")

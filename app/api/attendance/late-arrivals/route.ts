@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import db from "@/lib/db";
+import { RowDataPacket } from "mysql2";
 
 export async function GET(req: Request) {
     try {
@@ -11,12 +12,12 @@ export async function GET(req: Request) {
             return NextResponse.json({ error: "Missing date range" }, { status: 400 });
         }
 
-        const [rows] = await db.query(`
+        const [rows] = await db.query<RowDataPacket[]>(`
       SELECT 
         a.date, a.checkIn, a.status,
-        e.staffId, e.name, e.departmentName as department
+        e.staffId, e.name, e.departmentName as department, e.stationName as station
       FROM AttendanceLog a
-      JOIN Employee e ON a.employeeId = e.id
+      JOIN Employee e ON a.staffId = e.staffId
       WHERE a.date >= ? AND a.date <= ? AND a.status = 'Late'
       ORDER BY a.date DESC, a.checkIn DESC
     `, [startDate, endDate]);

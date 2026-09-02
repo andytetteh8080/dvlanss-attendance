@@ -14,4 +14,15 @@ export const C = {
   amber: "#d97706",
   amberBg: "#fffbeb",
   amberBorder: "#fde68a",
-} as const;
+  bg: "#f0f4f8",
+  surfaceHover: "#f8fafc",
+  borderStrong: "#cbd5e1",
+  primaryGhost: "rgba(22,163,74,0.09)",
+  primaryGhostHover: "rgba(22,163,74,0.16)",
+  muted: "#64748b",
+  mutedLight: "#94a3b8",
+  danger: "#dc2626",
+  dangerGhost: "rgba(220,38,38,0.07)",
+  sidebarW: 240,
+  sidebarCollapsedW: 64,
+}

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import db from "@/lib/db";
+import { RowDataPacket } from "mysql2";
 
 export async function GET(req: Request) {
     try {
@@ -11,23 +12,22 @@ export async function GET(req: Request) {
             return NextResponse.json({ error: "Missing date range" }, { status: 400 });
         }
 
-        const [rows] = await db.query(`
-      SELECT e.id, e.staffId, e.name, e.departmentName as department
+        const [rows] = await db.query<RowDataPacket[]>(`
+      SELECT e.staffId, e.name, e.departmentName as department, e.stationName as station
       FROM Employee e
       WHERE NOT EXISTS (
         SELECT 1 FROM AttendanceLog a 
-        WHERE a.employeeId = e.id 
+        WHERE a.staffId = e.staffId 
         AND a.date >= ? AND a.date <= ?
       )
     `, [startDate, endDate]);
 
-        // Map to a single "date" to match the frontend expected structure
-        // This assumes they want to see "who was absent in the WHOLE period"
-        const results = (rows as {staffId: string, name: string, department: string}[]).map(r => ({
+        const results = rows.map(r => ({
             date: `${startDate} to ${endDate}`,
             staffId: r.staffId,
             name: r.name,
-            department: r.department
+            department: r.department,
+            station: r.station
         }));
 
         return NextResponse.json(results);

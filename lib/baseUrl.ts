@@ -6,10 +6,9 @@ export function getBaseUrl(): string {
         return override.replace(/\/+$/, "");
       }
     } catch {
-      // ignore storage failures
     }
 
-    // Prefer explicit public base URL if provided at build time
+
     const envClient =
       process.env.NEXT_PUBLIC_BASE_URL ||
       process.env.NEXT_PUBLIC_NETWORK_BASE_URL;
@@ -22,6 +21,7 @@ export function getBaseUrl(): string {
   const env =
     process.env.NEXT_PUBLIC_NETWORK_BASE_URL ||
     process.env.NEXT_PUBLIC_BASE_URL ||
+
     "http://localhost:3000";
   return env.replace(/\/+$/, "");
 }

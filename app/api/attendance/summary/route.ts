@@ -1,23 +1,21 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import db from "@/lib/db";
+import { RowDataPacket } from "mysql2";
 
 export async function GET() {
     try {
         const d = new Date();
         const todayStr = d.toISOString().split('T')[0];
 
-        // Get Total Employees
-        const [empRows] = await db.query('SELECT COUNT(*) as total FROM Employee');
-        const totalEmployees = (empRows as {total: number}[])[0].total || 0;
+        const [empRows] = await db.query<RowDataPacket[]>('SELECT COUNT(*) as total FROM Employee');
+        const totalEmployees = empRows[0].total || 0;
 
-        // Get Today's Logs
-        const [logRows] = await db.query('SELECT status FROM AttendanceLog WHERE date = ?', [todayStr]);
-        const logs = logRows as {status: string}[];
+        const [logRows] = await db.query<RowDataPacket[]>('SELECT status FROM AttendanceLog WHERE date = ?', [todayStr]);
 
         let present = 0;
         let late = 0;
 
-        logs.forEach(log => {
+        logRows.forEach(log => {
             if (log.status === "Present") present++;
             if (log.status === "Late") late++;
         });

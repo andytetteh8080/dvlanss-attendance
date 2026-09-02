@@ -14,7 +14,7 @@ export default function LoginPage() {
   const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
-    /* no-op: do not auto-redirect when already signed in */
+
   }, []);
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -22,13 +22,19 @@ export default function LoginPage() {
     setSubmitting(true);
     setFormError(null);
     try {
-      if (email && password) {
-        router.push("/admin");
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: email, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setFormError(data.error || "Invalid username or password.");
         return;
       }
-      setFormError("Sign-in requires email and password.");
+      router.push("/admin");
     } catch {
-      setFormError("Unable to sign in. Please reset your password.");
+      setFormError("Unable to sign in. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -45,7 +51,6 @@ export default function LoginPage() {
           background: #edeae4;
         }
 
-        /* ── LEFT HALF ── */
         .left-half {
           display: none;
           width: 55%;
@@ -56,7 +61,6 @@ export default function LoginPage() {
         }
         @media (min-width: 900px) { .left-half { display: flex; } }
 
-        /* ── RIGHT HALF ── */
         .right-half {
           flex: 1;
           display: flex;
@@ -67,7 +71,6 @@ export default function LoginPage() {
         }
         @media (max-width: 899px) { .right-half { padding: 32px 20px; justify-content: center; } }
 
-        /* ── IMAGE CARD ── */
         .image-card {
           position: relative;
           width: 100%;
@@ -77,7 +80,7 @@ export default function LoginPage() {
           box-shadow: 0 8px 48px rgba(0,0,0,0.22);
           display: flex;
           flex-direction: column;
-          background-image: url("https://www.dvla.gov.gh/public/galleries/1746797570_5C7A7665%20(1).jpg");
+          background-image: url("/imagebar.jpg");
           background-size: cover;
           background-position: center;
           background-repeat: no-repeat;
@@ -89,7 +92,6 @@ export default function LoginPage() {
           background: rgba(0,0,0,0.38);
         }
 
-        /* Top content pushed lower */
         .image-top {
           position: relative;
           z-index: 2;
@@ -118,7 +120,6 @@ export default function LoginPage() {
           max-width: 320px;
         }
 
-        /* Stats row pinned to bottom of card */
         .image-bottom {
           position: relative;
           z-index: 2;
@@ -144,7 +145,6 @@ export default function LoginPage() {
           font-weight: 500;
         }
 
-        /* ── SIGN-IN CARD ── */
         .signin-card {
           background: #faf9f6;
           border-radius: 20px;
@@ -291,20 +291,21 @@ export default function LoginPage() {
       `}</style>
 
       <div className="login-root">
-
         <div className="left-half">
           <div className="image-card">
             <div className="image-overlay" />
 
             <div className="image-top">
               <h2 className="image-headline">
-                NSS Personnel Attendance<br />
-                <span> Management System</span><br />
+                NSS Personnel Attendance
+                <br />
+                <span> Management System</span>
+                <br />
               </h2>
               <p className="image-desc">
-                A centralised system for tracking and managing the daily attendance
-                of National Service Scheme personnel across all DVLA regional
-                offices and service centres in Ghana.
+                A centralised system for tracking and managing the daily
+                attendance of National Service Scheme personnel across all DVLA
+                regional offices and service centres in Ghana.
               </p>
             </div>
 
@@ -330,102 +331,124 @@ export default function LoginPage() {
         </div>
 
         <div className="right-half">
-
           <div className="signin-card">
-          <div className="logo-row">
-            <div className="logo-wrap">
-              <Image
-                src="https://www.dvla.gov.gh/images/new_logo.png"
-                alt="DVLA Ghana"
-                width={36}
-                height={36}
-                style={{ objectFit: "contain" }}
-                priority
-              />
-            </div>
-            <div className="logo-text">
-              <span className="logo-eyebrow">DVLA Ghana</span>
-              <span className="logo-title">NSSA Admin Portal</span>
-            </div>
-          </div>
-
-          <div className="divider" />
-
-          <h1 className="form-heading">Administrator<br />Sign In</h1>
-          <p className="form-sub">
-            Restricted to authorised DVLA administrators. NSS personnel check in
-            daily via QR ID tags at entry gates — this portal manages their
-            attendance records and reporting.
-          </p>
-
-          <Suspense fallback={null}>
-            <ErrorBanner />
-          </Suspense>
-
-          <form onSubmit={handleSubmit}>
-            {formError && (
-              <div style={{ display:"flex", alignItems:"center", gap:8, padding:"10px 14px", borderRadius:10, background:"#fef2f2", border:"1px solid rgba(220,38,38,0.2)", marginBottom:12 }}>
-                <span style={{ fontSize:12, fontWeight:700, color:"#dc2626" }}>{formError}</span>
-              </div>
-            )}
-            <div className="form-group">
-              <label htmlFor="staffId" className="form-label">Staff ID or Email Address</label>
-              <div className="input-wrap">
-                <input
-                  id="staffId"
-                  type="text"
-                  className="form-input"
-                  placeholder="DVLA-00123 or admin@dvla.gov.gh"
-                  autoComplete="username"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+            <div className="logo-row">
+              <div className="logo-wrap">
+                <Image
+                  src="/dvlalogo.png"
+                  alt="DVLA Ghana"
+                  width={36}
+                  height={36}
+                  style={{ objectFit: "contain" }}
+                  priority
                 />
               </div>
-            </div>
-
-            <div className="form-group">
-              <label htmlFor="password" className="form-label">Password</label>
-              <div className="input-wrap">
-                <input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  className="form-input"
-                  placeholder="Enter your password"
-                  style={{ paddingRight: "50px" }}
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                />
-                <button
-                  type="button"
-                  className="pw-toggle"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label="Toggle password visibility"
-                >
-                  {showPassword ? "Hide" : "Show"}
-                </button>
+              <div className="logo-text">
+                <span className="logo-eyebrow">DVLA Ghana</span>
+                <span className="logo-title">NSSA Admin Portal</span>
               </div>
             </div>
 
-            <div className="remember-row">
-              <label className="remember-check">
-                <input type="checkbox" />
-                Remember me
-              </label>
-              <a href="#" className="forgot-link">Forgot password?</a>
-            </div>
+            <div className="divider" />
 
-            <button type="submit" className="submit-btn" disabled={submitting}>
-              {submitting ? "Signing In..." : "Sign In →"}
-            </button>
-          </form>
+            <h1 className="form-heading">
+              Administrator
+              <br />
+              Sign In
+            </h1>
+            <p className="form-sub">
+              Restricted to authorised DVLA administrators. NSS personnel check
+              in daily via QR ID tags at entry gates — this portal manages their
+              attendance records and reporting.
+            </p>
 
-          <p className="bottom-copy">
-            © {new Date().getFullYear()} Driver &amp; Vehicle Licensing Authority, Ghana
-          </p>
+            <Suspense fallback={null}>
+              <ErrorBanner />
+            </Suspense>
+
+            <form onSubmit={handleSubmit}>
+              {formError && (
+                <div style={{ marginBottom: 12 }}>
+                  <p
+                    style={{
+                      fontSize: 12,
+                      fontWeight: 600,
+                      color: "#dc2626",
+                      margin: 0,
+                    }}
+                  >
+                    {formError}
+                  </p>
+                </div>
+              )}
+              <div className="form-group">
+                <label htmlFor="staffId" className="form-label">
+                  Username
+                </label>
+                <div className="input-wrap">
+                  <input
+                    id="staffId"
+                    type="text"
+                    className="form-input"
+                    placeholder="Enter your admin username"
+                    autoComplete="username"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="password" className="form-label">
+                  Password
+                </label>
+                <div className="input-wrap">
+                  <input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    className="form-input"
+                    placeholder="Enter your password"
+                    style={{ paddingRight: "50px" }}
+                    autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="pw-toggle"
+                    onClick={() => setShowPassword(!showPassword)}
+                    aria-label="Toggle password visibility"
+                  >
+                    {showPassword ? "Hide" : "Show"}
+                  </button>
+                </div>
+              </div>
+
+              <div className="remember-row">
+                <label className="remember-check">
+                  <input type="checkbox" />
+                  Remember me
+                </label>
+                <a href="#" className="forgot-link">
+                  Forgot password?
+                </a>
+              </div>
+
+              <button
+                type="submit"
+                className="submit-btn"
+                disabled={submitting}
+              >
+                {submitting ? "Signing In..." : "Sign In →"}
+              </button>
+            </form>
+
+            <p className="bottom-copy">
+              © {new Date().getFullYear()} Driver &amp; Vehicle Licensing
+              Authority, Ghana
+            </p>
           </div>
         </div>
-
       </div>
     </>
   );
@@ -433,17 +456,20 @@ export default function LoginPage() {
 
 function ErrorBanner() {
   const params = useSearchParams();
-  const err = params.get("error") || (params.get("unauthorized") ? "not_admin" : null);
+  const err =
+    params.get("error") || (params.get("unauthorized") ? "not_admin" : null);
   const msg =
     err === "signin_required"
       ? "Please sign in to continue."
       : err === "not_admin"
-      ? "Your account is not authorised for admin access."
-      : null;
+        ? "Your account is not authorised for admin access."
+        : null;
   if (!msg) return null;
   return (
-    <div style={{ display:"flex", alignItems:"center", gap:8, padding:"10px 14px", borderRadius:10, background:"#fef2f2", border:"1px solid rgba(220,38,38,0.2)", marginBottom:12 }}>
-      <span style={{ fontSize:12, fontWeight:700, color:"#dc2626" }}>{msg}</span>
+    <div style={{ marginBottom: 12 }}>
+      <p style={{ fontSize: 12, fontWeight: 600, color: "#dc2626", margin: 0 }}>
+        {msg}
+      </p>
     </div>
   );
 }

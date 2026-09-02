@@ -1,15 +1,15 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import db from "@/lib/db";
 import type { RowDataPacket } from "mysql2/promise";
 
 type EmployeeRow = RowDataPacket & {
-    id: string;
     staffId: string;
     name: string;
     email: string;
     phone: string;
+    gender: string;
     departmentName: string;
-    status: string;
+    stationName: string;
     avatar: string | null;
     qrToken: string;
     dateAdded: string;
@@ -23,6 +23,7 @@ type StatsRow = RowDataPacket & {
     earliestCheckIn: string | null;
     latestCheckIn: string | null;
     avgCheckInMinutes: number | null;
+    avgCheckOutMinutes: number | null;
 };
 
 type MonthRow = RowDataPacket & {
@@ -41,11 +42,10 @@ export async function GET(req: Request) {
             return NextResponse.json({ error: "staffId is required" }, { status: 400 });
         }
 
-        // ── 1. Fetch employee (with department join) ───────────────────────
         const [empRows] = await db.query(
             `SELECT
-                e.id, e.staffId, e.name, e.email, e.phone, e.gender,
-                e.departmentName, e.status, e.avatar,
+                e.staffId, e.name, e.email, e.phone, e.gender,
+                e.departmentName, e.stationName, e.avatar,
                 e.qrToken, e.dateAdded
              FROM Employee e
              LEFT JOIN Department d ON e.departmentName = d.name
@@ -61,19 +61,17 @@ export async function GET(req: Request) {
 
         const employee = employees[0];
 
-        // ── 2. Fetch all attendance logs, newest first ─────────────────────
         const [logRows] = await db.query(
             `SELECT
-                id, employeeId,
+                id, staffId,
                 DATE_FORMAT(date, '%Y-%m-%d') AS date,
-                checkIn, status, ipAddress, device
+                checkIn, checkOut, status, ipAddress, device
              FROM AttendanceLog
-             WHERE employeeId = ?
+             WHERE staffId = ?
              ORDER BY date DESC`,
-            [employee.id]
+            [employee.staffId]
         );
 
-        // ── 3. Compute summary stats in SQL for efficiency ─────────────────
         const [statsRows] = await db.query(
             `SELECT
                 COUNT(*)                                            AS totalDays,
@@ -85,10 +83,14 @@ export async function GET(req: Request) {
                 AVG(
                     CASE WHEN status != 'Absent' AND checkIn IS NOT NULL
                     THEN TIME_TO_SEC(checkIn) / 60 END
-                )                                                  AS avgCheckInMinutes
+                )                                                  AS avgCheckInMinutes,
+                AVG(
+                    CASE WHEN status != 'Absent' AND checkOut IS NOT NULL
+                    THEN TIME_TO_SEC(checkOut) / 60 END
+                )                                                  AS avgCheckOutMinutes
              FROM AttendanceLog
-             WHERE employeeId = ?`,
-            [employee.id]
+             WHERE staffId = ?`,
+            [employee.staffId]
         );
 
         const s = (statsRows as StatsRow[])[0] ?? {
@@ -98,11 +100,17 @@ export async function GET(req: Request) {
             absentCount: 0,
             earliestCheckIn: null,
             latestCheckIn: null,
-            avgCheckInMinutes: null
+            avgCheckInMinutes: null,
+            avgCheckOutMinutes: null
         };
         const avgMin   = s.avgCheckInMinutes !== null && s.avgCheckInMinutes !== undefined ? Math.round(s.avgCheckInMinutes) : null;
         const avgCheckIn = avgMin
             ? `${String(Math.floor(avgMin / 60)).padStart(2, "0")}:${String(avgMin % 60).padStart(2, "0")}`
+            : null;
+
+        const avgOutMin = s.avgCheckOutMinutes !== null && s.avgCheckOutMinutes !== undefined ? Math.round(s.avgCheckOutMinutes) : null;
+        const avgCheckOut = avgOutMin
+            ? `${String(Math.floor(avgOutMin / 60)).padStart(2, "0")}:${String(avgOutMin % 60).padStart(2, "0")}`
             : null;
 
         const totalDays    = Number(s.totalDays)    || 0;
@@ -110,7 +118,6 @@ export async function GET(req: Request) {
         const lateCount    = Number(s.lateCount)    || 0;
         const absentCount  = Number(s.absentCount)  || 0;
 
-        // ── 4. Monthly breakdown ───────────────────────────────────────────
         const [monthRows] = await db.query(
             `SELECT
                 DATE_FORMAT(date, '%Y-%m') AS monthKey,
@@ -118,13 +125,12 @@ export async function GET(req: Request) {
                 SUM(status != 'Absent') AS count,
                 COUNT(*)                AS total
              FROM AttendanceLog
-             WHERE employeeId = ?
+             WHERE staffId = ?
              GROUP BY DATE_FORMAT(date, '%Y-%m'), DATE_FORMAT(date, '%b')
              ORDER BY MIN(date) ASC`,
-            [employee.id]
+            [employee.staffId]
         );
 
-        // ── 5. Service period ──────────────────────────────────────────────
         const dateAdded = employee.dateAdded ? new Date(employee.dateAdded) : null;
         const now       = new Date();
 
@@ -155,6 +161,8 @@ export async function GET(req: Request) {
                 punctualityRate:  (presentCount + lateCount) > 0 ? Math.round((presentCount / (presentCount + lateCount)) * 100) : 0,
                 avgCheckIn,
                 avgCheckInMinutes: avgMin,
+                avgCheckOut,
+                avgCheckOutMinutes: avgOutMin,
                 earliestCheckIn:  s.earliestCheckIn ?? null,
                 latestCheckIn:    s.latestCheckIn   ?? null,
                 monthlyBreakdown: (monthRows as MonthRow[]).map(r => ({
